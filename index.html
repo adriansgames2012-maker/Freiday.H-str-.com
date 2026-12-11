@@ -1,0 +1,68 @@
+DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Наставник</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; max-width: 700px; margin: 20px auto; padding: 15px; background: #f4f4f9; }
+        #chat { background: white; padding: 15px; border-radius: 12px; height: 380px; overflow-y: auto; border: 1px solid #ddd; margin-bottom: 15px; }
+        .msg { margin-bottom: 12px; line-height: 1.5; white-space: pre-wrap; }
+        .user { color: #0056b3; font-weight: bold; }
+        .bot { color: #222; background: #eef2f5; padding: 10px; border-radius: 8px; }
+        .controls { display: flex; gap: 8px; }
+        input { flex: 1; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; }
+        button { padding: 12px 18px; background: #007bff; color: white; border: none; border-radius: 8px; font-size: 16px; }
+    </style>
+</head>
+<body>
+    <h3>Помощник по проектам (DE / EN / RU / UK)</h3>
+    <div id="chat">
+        <div class="msg bot">Привет! Hallo! Hello! Привіт! Задай вопрос по проекту на любом из 4 языков.</div>
+    </div>
+    <div class="controls">
+        <input type="text" id="userInput" placeholder="Напишите вопрос...">
+        <button onclick="sendMessage()">Отправить</button>
+    </div>
+
+    <script>
+        const API_KEY = "AQ.Ab8RN6IkGVspXvMbJF-tnj3N8HRypCXr1kTlIBS1AJFEFQUqXw";
+        const SYSTEM_PROMPT = "Ты наставник для школьников. Отвечай строго на языке вопроса (немецкий, английский, русский или украинский). Не пиши готовый проект за ученика, а помогай планом, идеями и наводящими вопросами.";
+
+        async function sendMessage() {
+            const input = document.getElementById("userInput");
+            const chat = document.getElementById("chat");
+            const text = input.value.trim();
+            if (!text) return;
+
+            chat.innerHTML += `<div class="msg user">Вы: ${text}</div>`;
+            input.value = "";
+            const loadingId = "loading-" + Date.now();
+            chat.innerHTML += `<div class="msg bot" id="${loadingId}">Думаю...</div>`;
+            chat.scrollTop = chat.scrollHeight;
+
+            const url = "https://googleapis.com" + API_KEY;
+
+            try {
+                const response = await fetch(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+                        contents: [{ parts: [{ text: text }] }]
+                    })
+                });
+                const data = await response.json();
+                if (data.error) {
+                    document.getElementById(loadingId).innerText = "Ошибка Google: " + data.error.message;
+                } else {
+                    document.getElementById(loadingId).innerText = data.candidates[0].content.parts[0].text;
+                }
+            } catch (error) {
+                document.getElementById(loadingId).innerText = "Ошибка сети. Проверьте интернет или школьный Wi-Fi.";
+            }
+            chat.scrollTop = chat.scrollHeight;
+        }
+    </script>
+</body>
+</html>
